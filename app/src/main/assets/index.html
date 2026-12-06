@@ -7,9 +7,10 @@
 <style>
   * { box-sizing: border-box; }
   body { font-family: sans-serif; margin: 0; background: #f4f6f8; color: #1a1a1a; }
-  header { background: #1565C0; color: #fff; padding: 16px 12px 12px; text-align: center; }
-  header h1 { font-size: 20px; margin: 0 0 4px; }
-  header p { margin: 0; font-size: 15px; opacity: 0.95; }
+  header { position: relative; background-color: #1565C0; background-size: cover; background-position: center; color: #fff; padding: 30px 12px 24px; text-align: center; overflow: hidden; }
+  header::before { content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(13, 71, 161, 0.42); }
+  header h1 { position: relative; font-size: 21px; margin: 0 0 5px; text-shadow: 0 1px 4px rgba(0,0,0,0.65); }
+  header p { position: relative; margin: 0; font-size: 15px; text-shadow: 0 1px 3px rgba(0,0,0,0.65); }
   .wrap { padding: 10px; }
   button { background: #1565C0; color: #fff; border: none; border-radius: 6px; padding: 8px 12px; font-size: 14px; }
   button.small { padding: 5px 9px; font-size: 13px; }
@@ -22,6 +23,12 @@
   form.entry input[type="text"], form.entry input[type="date"] { width: 100%; padding: 8px; font-size: 15px; border: 1px solid #b0bec5; border-radius: 5px; }
   form.entry .checks { margin: 6px 0; font-size: 15px; }
   form.entry .checks label { display: inline-block; font-weight: normal; margin-right: 14px; font-size: 15px; }
+  .panel { background: #fff; border: 1px solid #cfd8dc; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+  .panel .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
+  .panel label { font-size: 14px; font-weight: bold; }
+  .panel select { padding: 8px; font-size: 14.5px; border: 1px solid #b0bec5; border-radius: 5px; background: #fff; }
+  #dlBtn { background: #2e7d32; padding: 9px 16px; font-size: 15px; }
+  #status { font-size: 13.5px; color: #2e7d32; margin-top: 6px; min-height: 16px; }
   .tablewrap { overflow-x: auto; background: #fff; border: 1px solid #cfd8dc; border-radius: 8px; }
   table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 13.5px; }
   th, td { border: 1px solid #cfd8dc; padding: 6px 7px; text-align: left; vertical-align: top; }
@@ -34,15 +41,39 @@
   .sig div { text-align: center; }
   .sig .line { border-top: 1px solid #333; margin-top: 34px; padding-top: 4px; min-width: 130px; }
   .note { font-size: 12.5px; color: #555; margin-top: 10px; text-align: center; }
+
+  /* ---------- A4 print page ---------- */
+  #printArea { display: none; }
+  body.printing > header, body.printing .wrap { display: none; }
+  body.printing #printArea { display: block; background: #fff; padding: 6px; }
+  .p-head { position: relative; background-size: cover; background-position: center; height: 104px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .p-head .shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(13, 71, 161, 0.42); }
+  .p-head .txt { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; }
+  .p-head .txt .name { font-size: 23px; font-weight: bold; text-shadow: 0 1px 4px rgba(0,0,0,0.65); }
+  .p-head .txt .sub { font-size: 14.5px; margin-top: 3px; text-shadow: 0 1px 3px rgba(0,0,0,0.65); }
+  .p-period { font-size: 12.5px; font-weight: bold; margin: 8px 0 6px; }
+  #printArea table { min-width: 0; width: 100%; font-size: 10.8px; }
+  #printArea th, #printArea td { border: 1px solid #90a4ae; padding: 3px 5px; font-weight: 600; }
+  #printArea th { background: #1565C0; color: #fff; font-weight: bold; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #printArea tr.friday td { background: #fff8e1; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .p-total { font-size: 12.5px; font-weight: bold; margin-top: 8px; }
+  .p-sig { display: flex; justify-content: space-between; margin-top: 58px; }
+  .p-sig .box { width: 240px; text-align: center; font-size: 12.5px; }
+  .p-sig .box .line { border-top: 1.5px solid #333; padding-top: 5px; }
+  @media print {
+    @page { size: A4 landscape; margin: 8mm; }
+    body > header, .wrap { display: none !important; }
+    #printArea { display: block !important; }
+  }
 </style>
 </head>
 <body>
-<header>
+<header id="hdr">
   <h1>সুনামগঞ্জ সরকারি মেডিকেল কলেজ</h1>
   <p>প্রতিদিনের পাম্প অপারেশন লগ</p>
 </header>
 <div class="wrap">
-  <button id="addBtn">+ নতুন এন্ট্রি যোগ করুন (Add Entry)</button>
+  <button id="addBtn">＋ নতুন এন্ট্রি যোগ করুন</button>
 
   <form class="entry" id="addForm" style="display:none">
     <label>Date</label>
@@ -59,10 +90,28 @@
     <label>Remarks</label>
     <input type="text" id="f_remarks">
     <div style="margin-top:12px">
-      <button type="submit" class="green">Save</button>
-      <button type="button" class="grey" id="f_cancel">Cancel</button>
+      <button type="submit" class="green">✓ সেভ</button>
+      <button type="button" class="grey" id="f_cancel">বাতিল</button>
     </div>
   </form>
+
+  <div class="panel">
+    <div class="row">
+      <label for="monthFilter">মাস বাছুন:</label>
+      <select id="monthFilter"></select>
+    </div>
+    <div class="row">
+      <label>ডাউনলোড:</label>
+      <select id="dlMonth"></select>
+      <select id="dlFormat">
+        <option value="pdf">PDF</option>
+        <option value="picture">Picture</option>
+        <option value="raw">Raw</option>
+      </select>
+      <button type="button" id="dlBtn">⬇ ডাউনলোড</button>
+    </div>
+    <div id="status"></div>
+  </div>
 
   <div class="tablewrap">
     <table>
@@ -83,10 +132,16 @@
   <p class="note">Entries are saved on this phone only (in this app).</p>
 </div>
 
+<div id="printArea"></div>
+
+<script src="photo_a.js"></script>
+<script src="photo_b.js"></script>
 <script>
+var PHOTO = 'data:image/jpeg;base64,' + PHOTO_A + PHOTO_B;
 var SEED = [["2026-09-17", "09:00 AM", "02:15 PM", "05:15", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-09-18", "", "", "", "", "Friday", 1], ["2026-09-19", "02:30 PM", "09:05 PM", "06:35", ["Boy's Hostel", "Girl's Hostel"], "Load Shedding: 10:00 AM – 02:20 PM", 0], ["2026-09-20", "10:15 AM", "02:00 PM", "03:45", [], "", 0], ["2026-09-21", "10:30 AM", "03:10 PM", "04:40", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-09-22", "10:45 AM", "01:30 PM", "02:45", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-09-23", "10:15 AM", "02:00 PM", "03:45", [], "", 0], ["2026-09-24", "10:10 AM", "05:42 PM", "07:32", [], "", 0], ["2026-09-25", "01:00 PM", "03:50 PM", "02:50", [], "", 0], ["2026-09-26", "10:00 AM", "04:10 PM", "06:10", ["Girl's Hostel"], "", 0], ["2026-09-27", "10:30 AM", "02:10 PM", "03:40", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-09-28", "11:00 AM", "03:18 PM", "04:18", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-09-29", "10:20 AM", "01:50 PM", "03:30", ["Boy's Hostel"], "", 0], ["2026-09-30", "09:50 AM", "03:10 PM", "05:20", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-10-01", "07:30 AM", "11:30 AM", "04:00", ["Boy's Hostel", "Girl's Hostel", "Academic Building"], "", 0], ["2026-10-02", "", "", "", "", "Friday", 1], ["2026-10-03", "02:00 PM", "07:00 PM", "05:00", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-10-04", "08:50 AM", "01:10 PM", "04:00", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-10-05", "", "", "", "", "PWD বিশ্ব বসতি দিবস", 0], ["2026-10-06", "12:20 PM", "03:40 PM", "03:20", [], "", 0], ["2026-10-07", "10:00 AM", "01:25 PM", "03:25", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-10-08", "09:25 AM", "12:45 PM", "03:20", ["Girl's Hostel"], "", 0], ["2026-10-09", "10:25 AM", "01:15 PM", "02:50", ["Boy's Hostel"], "", 0], ["2026-10-10", "09:50 AM", "01:00 PM", "03:10", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-10-11", "09:25 AM", "01:15 PM", "03:50", [], "", 0], ["2026-10-12", "10:25 AM", "01:10 PM", "02:45", [], "", 0], ["2026-10-13", "11:00 AM", "01:40 PM", "02:40", [], "", 0], ["2026-10-14", "09:25 AM", "12:00 PM", "02:35", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-10-15", "09:50 AM", "11:30 AM", "01:40", [], "", 0], ["2026-10-16", "10:00 AM", "11:20 AM", "01:20", [], "", 0], ["2026-10-17", "09:30 AM", "12:05 PM", "02:35", [], "", 0], ["2026-10-18", "11:15 AM", "01:00 PM", "01:45", [], "Durga Puja — Leave", 0], ["2026-10-19", "10:30 AM", "12:15 PM", "01:45", [], "Durga Puja — Leave", 0], ["2026-10-20", "10:10 AM", "12:00 PM", "01:50", [], "Durga Puja — Leave", 0], ["2026-10-21", "12:00 PM", "01:25 PM", "01:25", [], "Durga Puja — Leave", 0], ["2026-10-22", "11:50 AM", "01:55 PM", "02:05", [], "Durga Puja — Leave", 0], ["2026-10-23", "10:00 AM", "11:15 AM", "01:15", [], "Durga Puja - Leave", 0], ["2026-10-24", "11:10 AM", "02:05 PM", "02:55", [], "Leave", 0], ["2026-10-25", "09:00 AM", "11:10 AM", "02:10", [], "Leave", 0], ["2026-10-26", "10:20 AM", "02:00 PM", "03:40", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-10-27", "11:25 AM", "03:00 PM", "03:35", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-10-28", "09:20 AM", "11:50 AM", "02:30", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-10-29", "10:00 AM", "12:00 PM", "02:00", ["Girl's Hostel"], "", 0], ["2026-10-30", "09:10 AM", "12:30 PM", "03:20", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-10-31", "10:50 AM", "12:45 PM", "01:55", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-11-01", "10:00 AM", "12:10 PM", "02:10", ["Boy's Hostel"], "", 0], ["2026-11-02", "09:10 AM", "12:00 PM", "02:50", [], "", 0], ["2026-11-03", "11:12 AM", "02:05 PM", "02:53", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-11-04", "09:40 AM", "12:00 PM", "02:20", [], "", 0], ["2026-11-05", "10:00 AM", "01:20 PM", "03:20", ["Boy's Hostel"], "", 0], ["2026-11-06", "", "", "", "", "Friday", 1], ["2026-11-07", "12:00 PM", "02:10 PM", "02:10", [], "", 0], ["2026-11-08", "10:00 AM", "12:20 PM", "02:20", [], "", 0], ["2026-11-09", "09:30 AM", "01:00 PM", "03:30", [], "", 0], ["2026-11-10", "09:50 AM", "11:40 AM", "01:50", [], "", 0], ["2026-11-11", "10:25 AM", "12:25 PM", "02:00", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-11-12", "11:20 AM", "12:50 PM", "01:30", [], "", 0], ["2026-11-13", "", "", "", "", "Friday", 1], ["2026-11-14", "10:20 AM", "12:15 PM", "01:55", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-11-15", "06:00 AM", "08:00 AM", "02:00", [], "অসুস্থ", 0], ["2026-11-16", "06:00 AM", "08:00 AM", "02:00", [], "অসুস্থ", 0], ["2026-11-17", "06:00 AM", "08:00 AM", "02:00", [], "অসুস্থ", 0], ["2026-11-18", "06:00 AM", "08:00 AM", "02:00", [], "অসুস্থ", 0], ["2026-11-19", "06:00 AM", "08:06 AM", "02:06", [], "অসুস্থ", 0], ["2026-11-20", "10:10 AM", "12:10 PM", "02:00", [], "", 0], ["2026-11-21", "10:20 AM", "01:15 PM", "02:55", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-11-22", "11:00 AM", "02:05 PM", "03:05", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-11-23", "10:20 AM", "01:00 PM", "02:40", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-11-24", "10:00 AM", "12:10 PM", "02:10", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-11-25", "08:50 AM", "12:00 PM", "03:10", [], "", 0], ["2026-11-26", "11:30 AM", "01:30 PM", "02:00", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-11-27", "", "", "", "", "Friday", 1], ["2026-11-28", "06:00 AM / 07:00 PM", "08:00 AM / 09:00 PM", "04:00", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-11-29", "11:05 AM", "01:03 PM", "01:58", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-11-30", "06:00 PM", "08:14 PM", "02:14", [], "", 0], ["2026-12-01", "10:10 AM", "12:40 PM", "02:30", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-12-02", "11:30 AM", "02:32 PM", "03:02", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-12-03", "10:30 AM", "12:12 PM", "01:42", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-12-04", "", "", "", "", "Friday", 1], ["2026-12-05", "11:00 AM", "01:37 PM", "02:37", ["Boy's Hostel", "Girl's Hostel"], "", 0], ["2026-12-06", "02:00 PM", "04:00 PM", "02:00", [], "", 0]];
 var KEY = 'pumplog_rows_v1';
 var BOY = "Boy's Hostel", GIRL = "Girl's Hostel";
+var MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 function loadRows() {
   try {
@@ -129,15 +184,79 @@ function esc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+function monthKey(date) { return String(date || '').slice(0, 7); }
+function monthLabel(k) {
+  var p = k.split('-');
+  if (p.length !== 2) return k;
+  return MONTH_NAMES[parseInt(p[1], 10) - 1] + ' ' + p[0];
+}
+function monthsPresent() {
+  var seen = {}, out = [];
+  rows.forEach(function(r) {
+    var k = monthKey(r.date);
+    if (k && !seen[k]) { seen[k] = 1; out.push(k); }
+  });
+  out.sort();
+  return out;
+}
+function monthRows(k) {
+  return rows.filter(function(r) { return monthKey(r.date) === k; })
+    .sort(function(a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : a.id - b.id); });
+}
+function rowMinutes(r) {
+  var m = String(r.totalText || '').match(/^(\d+):(\d{2})$/);
+  if (m) return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+  var a = parseTime(r.onTime), b = parseTime(r.offTime);
+  if (a !== null && b !== null) { var d = b - a; if (d < 0) d += 24 * 60; return d; }
+  return 0;
+}
+function monthTotalText(list) {
+  var mins = 0;
+  list.forEach(function(r) { mins += rowMinutes(r); });
+  var hh = Math.floor(mins / 60), mm = mins % 60;
+  return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+}
+function periodText(k) {
+  var p = k.split('-');
+  var y = parseInt(p[0], 10), mo = parseInt(p[1], 10);
+  var last = new Date(y, mo, 0).getDate();
+  function f(d) { return (d < 10 ? '0' : '') + d + '.' + (mo < 10 ? '0' : '') + mo + '.' + y; }
+  return f(1) + ' – ' + f(last);
+}
+function showStatus(msg) {
+  document.getElementById('status').textContent = msg || '';
+}
 
 var rows = loadRows();
 var editingId = null;
+var filterMonth = 'all';
+
+function refreshMonthSelects() {
+  var months = monthsPresent();
+  var mf = document.getElementById('monthFilter');
+  var cur = mf.value || filterMonth;
+  var html = '<option value="all">সব মাস</option>';
+  months.forEach(function(k) { html += '<option value="' + k + '">' + monthLabel(k) + '</option>'; });
+  mf.innerHTML = html;
+  mf.value = (cur === 'all' || months.indexOf(cur) >= 0) ? cur : 'all';
+  filterMonth = mf.value;
+
+  var dm = document.getElementById('dlMonth');
+  var curD = dm.value;
+  var html2 = '';
+  months.forEach(function(k) { html2 += '<option value="' + k + '">' + monthLabel(k) + '</option>'; });
+  dm.innerHTML = html2;
+  if (months.indexOf(curD) >= 0) dm.value = curD;
+  else if (months.length) dm.value = months[months.length - 1];
+}
 
 function render() {
   rows.sort(function(a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : a.id - b.id); });
+  refreshMonthSelects();
   var tb = document.getElementById('tbody');
   var html = '';
   rows.forEach(function(r) {
+    if (filterMonth !== 'all' && monthKey(r.date) !== filterMonth) return;
     var locs = (r.locations || []).join(', ');
     if (editingId === r.id) {
       var extras = (r.locations || []).filter(function(l) { return l !== BOY && l !== GIRL; });
@@ -152,8 +271,8 @@ function render() {
         + (extras.length ? '<div>' + esc(extras.join(', ')) + '</div>' : '')
         + '</div></td>'
         + '<td><input type="text" class="remarks" id="e_remarks" value="' + esc(r.remarks) + '"></td>'
-        + '<td><button class="small green" onclick="saveEdit(' + r.id + ')">Save</button> '
-        + '<button class="small grey" onclick="cancelEdit()">Cancel</button></td></tr>';
+        + '<td><button class="small green" onclick="saveEdit(' + r.id + ')">✓ সেভ</button> '
+        + '<button class="small grey" onclick="cancelEdit()">বাতিল</button></td></tr>';
     } else {
       html += '<tr data-id="' + r.id + '"' + (r.isFriday ? ' class="friday"' : '') + '>'
         + '<td>' + esc(fmtDate(r.date)) + '</td>'
@@ -162,8 +281,8 @@ function render() {
         + '<td>' + esc(r.totalText) + '</td>'
         + '<td>' + esc(locs) + '</td>'
         + '<td>' + esc(r.remarks) + '</td>'
-        + '<td><button class="small" onclick="startEdit(' + r.id + ')">Edit</button> '
-        + '<button class="small red" onclick="delRow(' + r.id + ')">Delete</button></td></tr>';
+        + '<td><button class="small" onclick="startEdit(' + r.id + ')">ঠিক করুন</button> '
+        + '<button class="small red" onclick="delRow(' + r.id + ')">মুছুন</button></td></tr>';
     }
   });
   tb.innerHTML = html;
@@ -189,11 +308,16 @@ function saveEdit(id) {
   saveRows(rows); render();
 }
 function delRow(id) {
-  if (!confirm('Delete this entry?')) return;
+  if (!confirm('এই এন্ট্রিটা মুছে ফেলবেন?')) return;
   rows = rows.filter(function(x) { return x.id !== id; });
   if (editingId === id) editingId = null;
   saveRows(rows); render();
 }
+
+document.getElementById('monthFilter').onchange = function() {
+  filterMonth = this.value;
+  render();
+};
 
 document.getElementById('addBtn').onclick = function() {
   var f = document.getElementById('addForm');
@@ -229,6 +353,220 @@ document.getElementById('addForm').onsubmit = function(ev) {
   render();
 };
 
+/* ---------- Downloads ---------- */
+function buildPrintHTML(k) {
+  var list = monthRows(k);
+  var h = '<div class="p-head" style="background-image:url(' + PHOTO + ')">'
+    + '<div class="shade"></div>'
+    + '<div class="txt"><div class="name">সুনামগঞ্জ সরকারি মেডিকেল কলেজ</div>'
+    + '<div class="sub">প্রতিদিনের পাম্প অপারেশন লগ</div></div></div>'
+    + '<div class="p-period">Period: ' + periodText(k) + ' &nbsp;(' + monthLabel(k) + ')</div>'
+    + '<table><thead><tr><th>Date</th><th>On Time</th><th>Off Time</th><th>Total Time</th>'
+    + '<th>Name of Location</th><th>Remarks</th></tr></thead><tbody>';
+  list.forEach(function(r) {
+    h += '<tr' + (r.isFriday ? ' class="friday"' : '') + '>'
+      + '<td>' + esc(fmtDate(r.date)) + '</td>'
+      + '<td>' + esc(r.onTime) + '</td>'
+      + '<td>' + esc(r.offTime) + '</td>'
+      + '<td>' + esc(r.totalText) + '</td>'
+      + '<td>' + esc((r.locations || []).join(', ')) + '</td>'
+      + '<td>' + esc(r.remarks) + '</td></tr>';
+  });
+  h += '</tbody></table>'
+    + '<div class="p-total">সর্বমোট মোটর চলার সময়: ' + monthTotalText(list) + ' (ঘণ্টা:মিনিট)</div>'
+    + '<div class="p-sig">'
+    + '<div class="box"><div class="line">Pump Operator</div></div>'
+    + '<div class="box"><div class="line">Administrative Officer<br>(Signature &amp; Seal)</div></div>'
+    + '</div>';
+  return h;
+}
+
+function doPrint(k) {
+  document.getElementById('printArea').innerHTML = buildPrintHTML(k);
+  document.body.classList.add('printing');
+  setTimeout(function() {
+    if (window.AndroidApp && AndroidApp.printPage) { AndroidApp.printPage(); }
+    else { window.print(); }
+  }, 80);
+  window.onafterprint = function() { document.body.classList.remove('printing'); };
+  setTimeout(function() { document.body.classList.remove('printing'); }, 5000);
+}
+
+function b64utf8(s) { return btoa(unescape(encodeURIComponent(s))); }
+
+function saveViaBridge(b64, fileName, mime) {
+  if (window.AndroidApp && AndroidApp.saveFile) {
+    var res = AndroidApp.saveFile(b64, fileName, mime);
+    showStatus(res ? String(res) : 'Saved: ' + fileName);
+  } else {
+    var a = document.createElement('a');
+    a.href = 'data:' + mime + ';base64,' + b64;
+    a.download = fileName;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    showStatus('Saved: ' + fileName);
+  }
+}
+
+function doRaw(k) {
+  var list = monthRows(k);
+  function q(v) {
+    v = String(v == null ? '' : v);
+    return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+  var lines = ['Date,On Time,Off Time,Total Time,Name of Location,Remarks'];
+  list.forEach(function(r) {
+    lines.push([fmtDate(r.date), r.onTime, r.offTime, r.totalText,
+                (r.locations || []).join(', '), r.remarks].map(q).join(','));
+  });
+  saveViaBridge(b64utf8(lines.join('\r\n')), 'PumpLog_' + k + '.csv', 'text/csv');
+}
+
+function wrapLines(c, text, maxW) {
+  text = String(text == null ? '' : text);
+  if (!text) return [''];
+  var words = text.split(/\s+/), lines = [], cur = '';
+  for (var i = 0; i < words.length; i++) {
+    var t = cur ? cur + ' ' + words[i] : words[i];
+    if (c.measureText(t).width <= maxW || !cur) { cur = t; }
+    else { lines.push(cur); cur = words[i]; }
+  }
+  if (cur) lines.push(cur);
+  return lines.length ? lines : [''];
+}
+
+function doPicture(k) {
+  var list = monthRows(k);
+  var W = 2480, H = 1754, M = 70;
+  var contentW = W - 2 * M;
+  var cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  var c = cv.getContext('2d');
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+  var img = new Image();
+  var done = false;
+  function finish() {
+    if (done) return; done = true;
+    var headH = 215;
+    if (img.width) {
+      var sc = Math.max(contentW / img.width, headH / img.height);
+      var dw = img.width * sc, dh = img.height * sc;
+      c.save();
+      c.beginPath(); c.rect(M, M, contentW, headH); c.clip();
+      c.drawImage(img, M + (contentW - dw) / 2, M + (headH - dh) / 2, dw, dh);
+      c.fillStyle = 'rgba(13,71,161,0.42)'; c.fillRect(M, M, contentW, headH);
+      c.restore();
+    } else {
+      c.fillStyle = '#1565C0'; c.fillRect(M, M, contentW, headH);
+    }
+    c.fillStyle = '#ffffff'; c.textAlign = 'center';
+    c.font = 'bold 68px sans-serif';
+    c.fillText('সুনামগঞ্জ সরকারি মেডিকেল কলেজ', W / 2, M + 105);
+    c.font = '40px sans-serif';
+    c.fillText('প্রতিদিনের পাম্প অপারেশন লগ', W / 2, M + 172);
+    c.textAlign = 'left'; c.fillStyle = '#1a1a1a';
+    c.font = 'bold 34px sans-serif';
+    var tableTop = M + headH + 78;
+    c.fillText('Period: ' + periodText(k) + '  (' + monthLabel(k) + ')', M, tableTop - 26);
+
+    var cols = [225, 250, 250, 205, 650, 760];
+    var headers = ['Date', 'On Time', 'Off Time', 'Total Time', 'Name of Location', 'Remarks'];
+    var xs = [M];
+    for (var i = 0; i < cols.length; i++) xs.push(xs[i] + cols[i]);
+
+    /* choose the largest font that fits the page */
+    var sigReserve = 235, totalReserve = 62;
+    var avail = (H - M - sigReserve - totalReserve) - tableTop;
+    var fs = 26, lh = 0, headRowH = 0, rowHs = [];
+    for (fs = 27; fs >= 18; fs--) {
+      lh = Math.round(fs * 1.32);
+      headRowH = fs + 22;
+      c.font = fs + 'px sans-serif';
+      rowHs = list.map(function(r) {
+        var cells = [fmtDate(r.date), r.onTime, r.offTime, r.totalText,
+                     (r.locations || []).join(', '), r.remarks];
+        var maxL = 1;
+        for (var j = 0; j < cells.length; j++) {
+          var n = wrapLines(c, cells[j], cols[j] - 18).length;
+          if (n > maxL) maxL = n;
+        }
+        return maxL * lh + 12;
+      });
+      var total = headRowH;
+      rowHs.forEach(function(x) { total += x; });
+      if (total <= avail) break;
+    }
+
+    /* header row */
+    var y = tableTop;
+    c.fillStyle = '#1565C0'; c.fillRect(M, y, contentW, headRowH);
+    c.fillStyle = '#ffffff'; c.font = 'bold ' + fs + 'px sans-serif';
+    for (var j = 0; j < headers.length; j++) {
+      c.fillText(headers[j], xs[j] + 9, y + headRowH / 2 + fs * 0.36);
+    }
+    y += headRowH;
+
+    /* body rows */
+    c.font = fs + 'px sans-serif';
+    list.forEach(function(r, ri) {
+      var rh = rowHs[ri];
+      if (r.isFriday) { c.fillStyle = '#fff8e1'; c.fillRect(M, y, contentW, rh); }
+      var cells = [fmtDate(r.date), r.onTime, r.offTime, r.totalText,
+                   (r.locations || []).join(', '), r.remarks];
+      c.fillStyle = '#1a1a1a';
+      for (var j = 0; j < cells.length; j++) {
+        var lines = wrapLines(c, cells[j], cols[j] - 18);
+        for (var li = 0; li < lines.length; li++) {
+          c.fillText(lines[li], xs[j] + 9, y + 8 + lh * (li + 0.78));
+        }
+      }
+      c.strokeStyle = '#90a4ae'; c.lineWidth = 1.4;
+      c.strokeRect(M, y, contentW, rh);
+      for (var j = 1; j < cols.length; j++) {
+        c.beginPath(); c.moveTo(xs[j], y); c.lineTo(xs[j], y + rh); c.stroke();
+      }
+      y += rh;
+    });
+    c.strokeStyle = '#90a4ae'; c.lineWidth = 1.6;
+    c.strokeRect(M, tableTop, contentW, y - tableTop);
+
+    /* total line */
+    y += 52;
+    c.fillStyle = '#1a1a1a'; c.font = 'bold 34px sans-serif';
+    c.fillText('সর্বমোট মোটর চলার সময়: ' + monthTotalText(list) + ' (ঘণ্টা:মিনিট)', M, y);
+
+    /* signature lines — the last thing on the page */
+    var sigY = H - M - 92;
+    c.strokeStyle = '#333333'; c.lineWidth = 2.2;
+    c.beginPath(); c.moveTo(M, sigY); c.lineTo(M + 560, sigY); c.stroke();
+    c.beginPath(); c.moveTo(W - M - 560, sigY); c.lineTo(W - M, sigY); c.stroke();
+    c.fillStyle = '#1a1a1a'; c.font = '32px sans-serif'; c.textAlign = 'center';
+    c.fillText('Pump Operator', M + 280, sigY + 42);
+    c.fillText('Administrative Officer', W - M - 280, sigY + 42);
+    c.font = '27px sans-serif';
+    c.fillText('(Signature & Seal)', W - M - 280, sigY + 82);
+    c.textAlign = 'left';
+
+    var url = cv.toDataURL('image/png');
+    var b64 = url.substring(url.indexOf(',') + 1);
+    saveViaBridge(b64, 'PumpLog_' + k + '.png', 'image/png');
+  }
+  img.onload = finish;
+  img.onerror = finish;
+  img.src = PHOTO;
+  setTimeout(finish, 2500);
+}
+
+document.getElementById('dlBtn').onclick = function() {
+  var k = document.getElementById('dlMonth').value;
+  if (!k) { showStatus('কোনো মাসের ডেটা নেই'); return; }
+  var fmt = document.getElementById('dlFormat').value;
+  showStatus('');
+  if (fmt === 'pdf') doPrint(k);
+  else if (fmt === 'picture') doPicture(k);
+  else doRaw(k);
+};
+
+document.getElementById('hdr').style.backgroundImage = 'url(' + PHOTO + ')';
 render();
 </script>
 </body>
