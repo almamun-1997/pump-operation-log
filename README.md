@@ -1,8 +1,1 @@
-# Pump Operation Log
-
-Standalone Android app for the Pump Operation Daily Log of Sunamganj Government Medical College.
-
-- Single-activity WebView app; the log table lives in `app/src/main/assets/index.html`.
-- All 81 existing entries (17 Sep 2026 – 6 Dec 2026) are embedded as seed data; new entries are stored on the phone in the app's local storage.
-- Columns: Date, On Time, Off Time, Total Time, Name of Location, Remarks.
-- Build: GitHub Actions (`.github/workflows/build-apk.yml`) builds the debug APK and publishes it as the `apk-v1` release asset.
+IyBQdW1wIE9wZXJhdGlvbiBMb2cKClN0YW5kYWxvbmUgQW5kcm9pZCBhcHAgZm9yIHRoZSBQdW1wIE9wZXJhdGlvbiBEYWlseSBMb2cgb2YgU3VuYW1nYW5qIEdvdmVybm1lbnQgTWVkaWNhbCBDb2xsZWdlLgoKLSBTaW5nbGUtYWN0aXZpdHkgV2ViVmlldyBhcHA7IHRoZSBsb2cgdGFibGUgbGl2ZXMgaW4gYGFwcC9zcmMvbWFpbi9hc3NldHMvaW5kZXguaHRtbGAuCi0gQWxsIDgxIGV4aXN0aW5nIGVudHJpZXMgKDE3IFNlcCAyMDI2IOKAkyA2IERlYyAyMDI2KSBhcmUgZW1iZWRkZWQgYXMgc2VlZCBkYXRhOyBuZXcgZW50cmllcyBhcmUgc3RvcmVkIG9uIHRoZSBwaG9uZSBpbiB0aGUgYXBwJ3MgbG9jYWwgc3RvcmFnZS4KLSBDb2x1bW5zOiBEYXRlLCBPbiBUaW1lLCBPZmYgVGltZSwgVG90YWwgVGltZSwgTmFtZSBvZiBMb2NhdGlvbiwgUmVtYXJrcy4KLSBCdWlsZDogR2l0SHViIEFjdGlvbnMgKGAuZ2l0aHViL3dvcmtmbG93cy9idWlsZC1hcGsueW1sYCkgYnVpbGRzIHRoZSBkZWJ1ZyBBUEsgYW5kIHB1Ymxpc2hlcyBpdCBhcyB0aGUgYGFway12MWAgcmVsZWFzZSBhc3NldC4KCkJ1aWxkIHJldHJ5OiBydW4gMiAoY2hlY2tpbmcgd2hldGhlciB0aGUgQW5kcm9pZCBTREsgc2V0dXAgZmFpbHVyZSB3YXMgdHJhbnNpZW50KS4K
