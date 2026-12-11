@@ -157,15 +157,49 @@ function loadRows() {
 }
 function saveRows(rows) { localStorage.setItem(KEY, JSON.stringify(rows)); }
 
+function bnDigits(s) {
+  return String(s).replace(/[০-৯]/g, function(c) {
+    return '0123456789'['০১২৩৪৫৬৭৮৯'.indexOf(c)];
+  });
+}
+/* Accepts the ways times actually get typed: "10:00 AM", "10am", "10:00",
+   "10", "10.30", "14:00", Bengali digits, সকাল/দুপুর/বিকাল/রাত. */
 function parseTime(t) {
   if (!t) return null;
-  t = String(t).trim();
+  t = bnDigits(String(t)).trim().toLowerCase();
   if (t.indexOf('/') >= 0) return null;
-  var m = t.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  var mer = null;
+  if (/am|a\.m\.|সকাল/.test(t)) mer = 'am';
+  if (/pm|p\.m\.|দুপুর|বিকাল|বিকেল|সন্ধ্যা|রাত/.test(t)) mer = 'pm';
+  t = t.replace(/am|pm|a\.m\.|p\.m\.|সকাল|দুপুর|বিকাল|বিকেল|সন্ধ্যা|রাত/g, '').trim();
+  var m = t.match(/^(\d{1,2})(?:[:.](\d{1,2}))?$/);
   if (!m) return null;
-  var h = parseInt(m[1], 10) % 12;
-  if (/pm/i.test(m[3])) h += 12;
-  return h * 60 + parseInt(m[2], 10);
+  var h = parseInt(m[1], 10), mi = m[2] ? parseInt(m[2], 10) : 0;
+  if (mi > 59) return null;
+  if (mer) {
+    if (h < 1 || h > 12) return null;
+    h = h % 12;
+    if (mer === 'pm') h += 12;
+  } else if (h > 23) return null;
+  return h * 60 + mi;
+}
+function fmtTime(mins) {
+  var h = Math.floor(mins / 60), mi = mins % 60;
+  var mer = h >= 12 ? 'PM' : 'AM';
+  var h12 = h % 12; if (h12 === 0) h12 = 12;
+  return (h12 < 10 ? '0' : '') + h12 + ':' + (mi < 10 ? '0' : '') + mi + ' ' + mer;
+}
+/* Tidy a typed time to "hh:mm AM/PM" only when it is unambiguous (AM/PM given
+   or 24-hour). A bare "2:00" is left exactly as typed. */
+function tidyTime(t) {
+  if (!t || String(t).indexOf('/') >= 0) return t;
+  var s = bnDigits(String(t)).trim().toLowerCase();
+  var mins = parseTime(t);
+  if (mins === null) return t;
+  var m = s.match(/(\d{1,2})/);
+  var hasMer = /am|pm|a\.m\.|p\.m\.|সকাল|দুপুর|বিকাল|বিকেল|সন্ধ্যা|রাত/.test(s);
+  if (!hasMer && m && parseInt(m[1], 10) <= 12) return t;
+  return fmtTime(mins);
 }
 function calcTotal(on, off, fallback) {
   var a = parseTime(on), b = parseTime(off);
@@ -273,6 +307,17 @@ function ensureDailyRows() {
 }
 
 var rows = loadRows();
+/* Heal rows whose Total Time was left blank even though On/Off are readable. */
+(function() {
+  var changed = false;
+  rows.forEach(function(r) {
+    if (!r.totalText) {
+      var t = calcTotal(r.onTime, r.offTime, '');
+      if (t) { r.totalText = t; changed = true; }
+    }
+  });
+  if (changed) saveRows(rows);
+})();
 ensureDailyRows();
 var editingId = null;
 function defaultFilterMonth() {
@@ -324,9 +369,9 @@ function render() {
       var extras = (r.locations || []).filter(function(l) { return l !== BOY && l !== GIRL; });
       html += '<tr data-id="' + r.id + '">'
         + '<td>' + esc(fmtDate(r.date)) + '</td>'
-        + '<td><input type="text" id="e_on" value="' + esc(r.onTime) + '"></td>'
-        + '<td><input type="text" id="e_off" value="' + esc(r.offTime) + '"></td>'
-        + '<td>' + esc(r.totalText) + '</td>'
+        + '<td><input type="text" id="e_on" value="' + esc(r.onTime) + '" oninput="liveTotal()"></td>'
+        + '<td><input type="text" id="e_off" value="' + esc(r.offTime) + '" oninput="liveTotal()"></td>'
+        + '<td id="e_total">' + esc(r.totalText) + '</td>'
         + '<td><div class="checks">'
         + '<label><input type="checkbox" id="e_boy"' + ((r.locations || []).indexOf(BOY) >= 0 ? ' checked' : '') + '> ' + BOY + '</label>'
         + '<label><input type="checkbox" id="e_girl"' + ((r.locations || []).indexOf(GIRL) >= 0 ? ' checked' : '') + '> ' + GIRL + '</label>'
@@ -350,6 +395,11 @@ function render() {
   tb.innerHTML = html;
 }
 
+function liveTotal() {
+  var on = document.getElementById('e_on').value.trim();
+  var off = document.getElementById('e_off').value.trim();
+  document.getElementById('e_total').textContent = calcTotal(on, off, '');
+}
 function startEdit(id) { editingId = id; render(); }
 function cancelEdit() { editingId = null; render(); }
 function saveEdit(id) {
@@ -363,8 +413,10 @@ function saveEdit(id) {
   if (document.getElementById('e_boy').checked) locs.push(BOY);
   if (document.getElementById('e_girl').checked) locs.push(GIRL);
   r.locations = locs.concat(extras);
-  r.onTime = on; r.offTime = off;
-  r.totalText = calcTotal(on, off, r.totalText);
+  /* Keep the old total only if the times were not touched (e.g. split-run
+     rows like "06:00 AM / 07:00 PM" that cannot be auto-calculated). */
+  r.totalText = calcTotal(on, off, (on === r.onTime && off === r.offTime) ? r.totalText : '');
+  r.onTime = tidyTime(on); r.offTime = tidyTime(off);
   r.remarks = document.getElementById('e_remarks').value;
   editingId = null;
   saveRows(rows); render();
@@ -407,7 +459,7 @@ document.getElementById('addForm').onsubmit = function(ev) {
   rows.forEach(function(x) { if (x.id > maxId) maxId = x.id; });
   var d = new Date(date + 'T00:00:00');
   var newId = maxId + 1;
-  rows.push({ id: newId, date: date, onTime: on, offTime: off,
+  rows.push({ id: newId, date: date, onTime: tidyTime(on), offTime: tidyTime(off),
               totalText: calcTotal(on, off, ''), locations: locs,
               remarks: document.getElementById('f_remarks').value,
               isFriday: d.getDay() === 5 });
