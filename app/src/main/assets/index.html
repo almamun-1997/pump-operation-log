@@ -227,7 +227,53 @@ function showStatus(msg) {
   document.getElementById('status').textContent = msg || '';
 }
 
+function isoOf(d) {
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+/* Auto-create an empty row for today (and any missing days since the latest
+   entry, capped at 62 days) so each day's row is ready to edit after midnight.
+   Never duplicates a date, never touches existing rows. Returns true if added. */
+function ensureDailyRows() {
+  if (!rows.length) return false;
+  var have = {}, latest = '', earliest = '', maxId = 0;
+  rows.forEach(function(r) {
+    if (r.date) {
+      have[r.date] = 1;
+      if (r.date > latest) latest = r.date;
+      if (!earliest || r.date < earliest) earliest = r.date;
+    }
+    if (r.id > maxId) maxId = r.id;
+  });
+  if (!latest) return false;
+  var now = new Date();
+  var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var todayIso = isoOf(today);
+  if (todayIso < earliest) return false;
+  var start;
+  if (latest < todayIso) {
+    var p = latest.split('-');
+    start = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10) + 1);
+    var capStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 61);
+    if (start < capStart) start = capStart;
+  } else {
+    start = today;
+  }
+  var added = false;
+  for (var d = start; d <= today; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+    var iso = isoOf(d);
+    if (have[iso]) continue;
+    var fri = d.getDay() === 5;
+    rows.push({ id: ++maxId, date: iso, onTime: '', offTime: '', totalText: '',
+                locations: [], remarks: fri ? 'শুক্রবার' : '', isFriday: fri });
+    have[iso] = 1;
+    added = true;
+  }
+  if (added) saveRows(rows);
+  return added;
+}
+
 var rows = loadRows();
+ensureDailyRows();
 var editingId = null;
 function defaultFilterMonth() {
   var months = monthsPresent();
@@ -589,6 +635,15 @@ document.getElementById('dlBtn').onclick = function() {
 document.getElementById('hdr').style.backgroundImage = 'url(' + PHOTO + ')';
 render();
 scrollToLastRow();
+
+/* If the app stays open past midnight, the new day's row appears on its own. */
+function dailyRowTick() {
+  if (ensureDailyRows() && editingId === null) render();
+}
+setInterval(dailyRowTick, 60000);
+document.addEventListener('visibilitychange', function() {
+  if (!document.hidden) dailyRowTick();
+});
 </script>
 </body>
 </html>
